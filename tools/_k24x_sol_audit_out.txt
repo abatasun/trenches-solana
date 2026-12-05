@@ -1,0 +1,60 @@
+total rows=1128  SOL-only: BUY=176 SELL=176 NOTE=776 (SKIP=506)
+rentang jurnal: 2026-11-27 10:16:39+07:00 -> 2026-12-05 09:51:48+07:00 WIB
+
+== TOTAL (semua exit SOL, full jurnal) ==
+n=176 WR=40% net=$-385.20 PF=0.71 avgW=$+13.34 avgL=$+12.93 worst=$-76.20
+
+== ex top-1 (share top1=-14% dari net) ==
+n=175 WR=39% net=$-438.34 PF=0.67 avgW=$+12.76 avgL=$+12.93 worst=$-76.20
+
+== ex top-2 (share top2=-27% dari net) ==
+n=174 WR=39% net=$-488.34 PF=0.63 avgW=$+12.22 avgL=$+12.93 worst=$-76.20
+
+== exit-reason mix ==
+  TRAIL_LIVE             n= 97 WR=24% net=$-437.12 PF=0.18 avgW=$+4.25 avgL=$+7.53 worst=$-69.03
+  TRAIL                  n= 25 WR=56% net=$-317.05 PF=0.25 avgW=$+7.47 avgL=$+38.33 worst=$-76.20
+  TP_LIVE                n= 16 WR=100% net=$+350.00 PF=inf avgW=$+21.88 avgL=$+0.00 worst=$+10.00
+  NOMFE_LIVE             n= 16 WR=25% net=$-244.50 PF=0.12 avgW=$+8.39 avgL=$+25.28 worst=$-63.52
+  TP                     n= 11 WR=82% net=$+306.94 PF=35.60 avgW=$+35.09 avgL=$+4.44 worst=$-5.04
+  OTHER                  n=  8 WR=50% net=$-20.31 PF=0.61 avgW=$+8.04 avgL=$+13.11 worst=$-35.85
+  CUT_EARLY              n=  1 WR=0% net=$-10.33 PF=0.00 avgW=$+0.00 avgL=$+10.33 worst=$-10.33
+  SL                     n=  1 WR=0% net=$-2.40 PF=0.00 avgW=$+0.00 avgL=$+2.40 worst=$-2.40
+  SL_LIVE                n=  1 WR=0% net=$-10.43 PF=0.00 avgW=$+0.00 avgL=$+10.43 worst=$-10.43
+
+== per hari (WIB) ==
+  28/11  n= 30 WR=37% net=$-111.77 PF=0.34 avgW=$+5.30 avgL=$+8.95 worst=$-76.20
+  29/11  n= 39 WR=41% net=$-11.31 PF=0.94 avgW=$+11.24 avgL=$+8.31 worst=$-32.52
+  30/11  n= 37 WR=38% net=$-20.98 PF=0.83 avgW=$+7.54 avgL=$+6.02 worst=$-50.90
+  01/12  n= 26 WR=46% net=$+167.04 PF=2.33 avgW=$+24.36 avgL=$+9.64 worst=$-27.30
+  02/12  n=  7 WR=29% net=$-81.45 PF=0.20 avgW=$+10.30 avgL=$+20.41 worst=$-31.33
+  03/12  n= 16 WR=38% net=$-128.13 PF=0.50 avgW=$+21.78 avgL=$+25.88 worst=$-63.52
+  04/12  n= 14 WR=50% net=$-154.05 PF=0.47 avgW=$+19.43 avgL=$+41.44 worst=$-74.77
+  05/12  n=  7 WR=29% net=$-44.55 PF=0.19 avgW=$+5.30 avgL=$+13.79 worst=$-44.33
+
+== window 7d terakhir (>= 28/11 09:51) ==
+n=176 WR=40% net=$-385.20 PF=0.71 avgW=$+13.34 avgL=$+12.93 worst=$-76.20
+== sebelum 7d terakhir ==
+  (kosong)
+
+== top-5 winner ==
+  01/12 06:57 JTO             +53.14 (  +5.3%) TP
+  29/11 21:22 RAY             +50.00 (  +5.0%) TP_LIVE
+  03/12 21:06 JUP             +50.00 (  +5.0%) TP_LIVE
+  04/12 04:22 ZEC[SM]         +50.00 (  +5.0%) TP_LIVE
+  04/12 04:24 WETH[SM]        +50.00 (  +5.0%) TP_LIVE
+== top-5 loser ==
+  03/12 15:54 JUP             -63.52 (  -6.3%) NOMFE_LIVE
+  04/12 02:19 PYTH            -65.34 (  -6.5%) TRAIL
+  04/12 01:26 JTO             -69.03 (  -6.9%) TRAIL_LIVE
+  04/12 23:29 JUP             -74.77 (  -7.5%) TRAIL
+  28/11 13:22 PYTH            -76.20 (  -7.6%) TRAIL
+
+hold: med=4.50j  <1j=31  1-4j=54  >=4j=91  (n=176)
+
+== per regime entry ==
+  C_POSTPUMP     n=121 WR=37% net=$-179.49 PF=0.63 avgW=$+6.88 avgL=$+6.70 worst=$-35.85
+  B_MOMENTUM     n= 37 WR=41% net=$-305.11 PF=0.62 avgW=$+32.98 avgL=$+38.09 worst=$-76.20
+  D_MIGRATED     n= 13 WR=46% net=$+10.17 PF=1.34 avgW=$+6.63 avgL=$+4.23 worst=$-10.43
+  DEAD           n=  5 WR=80% net=$+89.23 PF=263.44 avgW=$+22.39 avgL=$+0.34 worst=$-0.34
+
+== BUY tanpa SELL (kandidat open / writeoff) ==

@@ -1,0 +1,48 @@
+{
+ "token": "bpzjyljzyfzayqiqstgycuj1gcpy2zy5jndg5lgwvsgn",
+ "symbol": "semigeniu[SM]",
+ "pool_address": "84c5ZNrtUyc1vw47oWBroMDsBpfNSAKnS7qzqEYzXEs2",
+ "now_ts": 1795843871.219949,
+ "pool_created_ts": 1795827539.0,
+ "mcap_usd": 42914.87151,
+ "liquidity_usd": 14298.6461,
+ "migrated": false,
+ "bars_4h": [
+  [
+   1795824000,
+   2.8939020498857764e-05,
+   0.00010122919869830137,
+   5.502217120292833e-06,
+   7.12872624151125e-05,
+   569442.8187750384
+  ],
+  [
+   1795838400,
+   7.12872624151125e-05,
+   8.030612281283962e-05,
+   1.950650673628222e-05,
+   3.9493086214094176e-05,
+   97771.03203858048
+  ]
+ ],
+ "holders": null,
+ "top10": null,
+ "liq_history": [
+  19081.1087,
+  15859.7546,
+  14298.6461
+ ],
+ "holders_history": [],
+ "strategy_pos": null,
+ "strategy_regime": null,
+ "launchpad": "Pump.fun",
+ "bar_src": "gecko",
+ "shadow_pos": null,
+ "gate_ts": {
+  "k114": 1795838400.0,
+  "lhc": 1795838400.0,
+  "absorb_c": 1795838400.0
+ },
+ "last_closed_pos": null,
+ "last_closed_ts": null
+}

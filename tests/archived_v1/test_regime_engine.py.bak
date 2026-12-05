@@ -1,0 +1,172 @@
+"""Tests Regime Engine — classifier + strategies (deterministik, pure)."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from regime.classifier import classify, TokenSnapshot, REGIME_A, REGIME_B, REGIME_C, REGIME_D
+from regime.strategies import StrategyState, on_bar
+from regime.config import RegimeConfig
+
+
+def _cfg():
+    return RegimeConfig()
+
+
+def _snap(**kw):
+    base = dict(token="0xT", symbol="T", now_ts=1_800_000_000.0,
+                pool_created_ts=1_800_000_000.0 - 12 * 3600,  # 12 jam
+                mcap_usd=3_000_000.0, liquidity_usd=100_000.0)
+    base.update(kw)
+    return TokenSnapshot(**base)
+
+
+# ---------- classifier ----------
+def test_early_young_microcap():
+    s = _snap()
+    assert classify(s, _cfg()) == REGIME_A
+
+
+def test_migrated_wins_over_everything():
+    s = _snap(migrated=True, dead=False)
+    assert classify(s, _cfg()) == REGIME_D
+
+
+def test_postpump_major_uses_15pct():
+    s = _snap(pool_created_ts=1_800_000_000.0 - 90 * 86400,
+              mcap_usd=230_000_000.0, retrace_from_peak_pct=-16.0)
+    assert classify(s, _cfg()) == REGIME_C
+
+
+def test_postpump_micro_uses_30pct():
+    s = _snap(retrace_from_peak_pct=-35.0)
+    assert classify(s, _cfg()) == REGIME_C
+
+
+def test_momentum_demand_alive():
+    s = _snap(vol_expanding=True, liq_rising=True, close_near_peak=True,
+              retrace_from_peak_pct=-8.0)
+    assert classify(s, _cfg()) == REGIME_B
+
+
+def test_dead_wins():
+    s = _snap(dead=True)
+    assert classify(s, _cfg()) == "DEAD"
+
+
+def test_older_than_72h_not_early():
+    s = _snap(pool_created_ts=1_800_000_000.0 - 200 * 3600)
+    assert classify(s, _cfg()) != REGIME_A
+
+
+# ---------- strategies: Regime C param per mcap ----------
+def _flat_bars(m, n=22, px=1.0, ts0=1_000_000.0):
+    from major_dip.machine import Bar
+    out = []
+    for i in range(n):
+        out.append(Bar(ts0 + i * 14400, px, px * 1.01, px * 0.99, px, 1000.0))
+    return out
+
+
+def test_regime_c_major_entry_uses_15pct():
+    from regime.strategies import StrategyState
+    cfg = _cfg()
+    st = StrategyState()
+    # pump: naik 40% dari baseline (>=30% MAJOR threshold)
+    px = 1.0
+    for i in range(22):
+        on_bar(st, cfg, "C_POSTPUMP", _bar(1_000_000 + i * 14400, px, px * 1.01, px * 0.99, px), 230e6)
+        px *= 1.02
+    # pump bar
+    ev = on_bar(st, cfg, "C_POSTPUMP", _bar(1_040_000, px, px * 1.2, px * 0.98, px * 1.4), 230e6)
+    assert st.peak > 0
+    # retrace 16% dari peak
+    peak = st.peak
+    entry = None
+    for i in range(10):
+        px_r = peak * (1 - 0.16 - i * 0.005)
+        ev = on_bar(st, cfg, "C_POSTPUMP",
+                    _bar(1_050_000 + i * 14400, px_r, px_r * 1.02, px_r * 0.99, px_r), 230e6)
+        if ev and ev.get("kind") == "BUY":
+            entry = ev
+            break
+    assert entry is not None, "MAJOR harus entry dengan retrace >=15%"
+    assert "+15%" in entry["msg"] or "MAJOR" in entry["msg"]
+
+
+def test_regime_c_micro_needs_30pct_retrace():
+    from regime.strategies import StrategyState
+    cfg = _cfg()
+    st = StrategyState()
+    px = 1.0
+    for i in range(22):
+        on_bar(st, cfg, "C_POSTPUMP", _bar(1_000_000 + i * 14400, px, px * 1.01, px * 0.99, px), 3e6)
+        px *= 1.02
+    on_bar(st, cfg, "C_POSTPUMP", _bar(1_040_000, px, px * 2.0, px * 0.98, px * 2.0), 3e6)
+    peak = st.peak
+    # retrace hanya 20% (< 30% MICRO threshold) → TIDAK boleh entry
+    entered = False
+    for i in range(6):
+        px_r = peak * (1 - 0.20 - i * 0.002)
+        ev = on_bar(st, cfg, "C_POSTPUMP",
+                    _bar(1_050_000 + i * 14400, px_r, px_r * 1.02, px_r * 0.99, px_r), 3e6)
+        if ev and ev.get("kind") == "BUY":
+            entered = True
+    assert not entered, "MICRO tidak boleh entry di retrace 20% (butuh 30%)"
+
+
+def _bar(ts, o, h, l, c, v=1000.0):
+    from major_dip.machine import Bar
+    return Bar(ts, o, h, l, c, v)
+
+
+# ---------- Regime B momentum ----------
+def test_momentum_entry_near_peak():
+    from regime.strategies import StrategyState
+    cfg = _cfg()
+    st = StrategyState()
+    st.peak = 2.0
+    ev = on_bar(st, cfg, "B_MOMENTUM", _bar(2_000_000, 1.9, 1.95, 1.88, 1.92))
+    assert ev is not None and ev["kind"] == "BUY"
+
+
+def test_momentum_trailing_exit():
+    from regime.strategies import StrategyState
+    cfg = _cfg()
+    st = StrategyState()
+    st.peak = 2.0
+    ev = on_bar(st, cfg, "B_MOMENTUM", _bar(2_000_000, 1.9, 1.95, 1.88, 1.92))
+    assert ev and ev["kind"] == "BUY"
+    entry_px = ev["price"]
+    # naik ke 2.4 (trail peak naik), lalu turun 15% dari peak → trailing exit
+    ev2 = on_bar(st, cfg, "B_MOMENTUM", _bar(2_100_000, 2.0, 2.4, 1.98, 2.35))
+    ev3 = on_bar(st, cfg, "B_MOMENTUM", _bar(2_200_000, 2.1, 2.12, 1.99, 2.0))
+    assert ev3 is not None and ev3["kind"] == "SELL"
+    assert "trailing" in ev3["msg"]
+
+
+# ---------- Regime D migrated ----------
+def test_migrated_demand_hold_entry():
+    from regime.strategies import StrategyState
+    cfg = _cfg()
+    st = StrategyState()
+    st.regime = "D_MIGRATED"
+    px = 0.5
+    ev = None
+    for i in range(4):
+        ev = on_bar(st, cfg, "D_MIGRATED", _bar(3_000_000 + i * 14400, px, px * 1.02, px * 0.99, px * 1.01))
+    assert ev is not None and ev["kind"] == "BUY"
+
+
+# ---------- regime transition A → C ----------
+def test_early_pump_transitions_to_postpump():
+    from regime.strategies import StrategyState
+    cfg = _cfg()
+    st = StrategyState()
+    px = 1.0
+    for i in range(22):
+        on_bar(st, cfg, "A_EARLY", _bar(1_000_000 + i * 14400, px, px * 1.01, px * 0.99, px), 3e6)
+        px *= 1.02
+    ev = on_bar(st, cfg, "A_EARLY", _bar(1_040_000, px, px * 2.0, px * 0.98, px * 2.0), 3e6)
+    assert ev is not None and ev["kind"] == "PUMP_DETECTED"
+    assert st.peak > 0

@@ -1,0 +1,54 @@
+{
+ "token": "ejdrrg2si1fq3bme5g6wsynhjdrskurbgb4z5xaopump",
+ "symbol": "SPSC[SM]",
+ "pool_address": "8YY1cWHtwyqsMnCJ1V6HThAFSBPZpuZWb9FwHRPL5x1f",
+ "now_ts": 1795880359.662455,
+ "pool_created_ts": 1795845555.0,
+ "mcap_usd": 132573.895,
+ "liquidity_usd": 25947.7736,
+ "migrated": false,
+ "bars_4h": [
+  [
+   1795838400,
+   2.6810155341266156e-05,
+   0.00022522781343416157,
+   2.435338721453323e-05,
+   0.00022522781343416157,
+   376882.79109044163
+  ],
+  [
+   1795852800,
+   0.00022522781343416157,
+   0.0002704980430034873,
+   8.707003518921013e-05,
+   0.00014142037843685272,
+   212059.9082009663
+  ],
+  [
+   1795867200,
+   0.00014142037843685272,
+   0.0002472358766877885,
+   0.00011058421490029555,
+   0.00013318756574039997,
+   114694.91803050051
+  ]
+ ],
+ "holders": null,
+ "top10": null,
+ "liq_history": [
+  25947.7736
+ ],
+ "holders_history": [],
+ "strategy_pos": null,
+ "strategy_regime": null,
+ "launchpad": "Pump.fun",
+ "bar_src": "gecko",
+ "shadow_pos": null,
+ "gate_ts": {
+  "k114": 1795867200.0,
+  "lhc": 1795867200.0,
+  "absorb_c": 1795867200.0
+ },
+ "last_closed_pos": null,
+ "last_closed_ts": null
+}

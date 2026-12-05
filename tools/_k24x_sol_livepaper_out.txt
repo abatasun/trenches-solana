@@ -1,0 +1,28 @@
+== runner live_paper SOL rolling (K211b) ==
+baris 'cycle done': 860
+cycle terakhir     : ('10:06:50', 1000.0, 0.0)
+cycle pnl!=0 terakhir: ('11:32:03', 1782.32, 336.61)
+boot count: 144, boot pertama 2026-08-28 13:53:02, boot terakhir 2026-12-05 09:02:01 (WIB)
+
+== jurnal live_journal.csv ==
+BUY_TRANCHE=16  SELL/WRITEOFF=13
+SELL dihitung (excl era-invalid 6SyC/3C5Y): 13
+WR=10/13=77%  Σ=$+2,241.34  PF=5.00  grossW=$+2,801.90 grossL=-$560.56
+
+per exit:
+  27/11 22:33 SELL_SL     6h2yPTQ4CaXc   -145.98  SL @ $0.0001 (dd 35%)
+  28/11 07:04 SELL_TP     F8Ykd7drw4yt    +64.92  TP_1 @ $0.0004 (+43%)
+  28/11 17:17 SELL_TIME   F8Ykd7drw4yt    +87.80  TIME STOP @ $0.0003
+  01/12 02:17 SELL_TP     DkNJBoh2KngP   +130.38  TP_1 @ $0.0009 (+49%)
+  01/12 06:47 SELL_TIME   DkNJBoh2KngP   +159.53  TIME STOP @ $0.0007
+  01/12 20:17 SELL_TP     8GhU9seoX3Sk   +174.25  TP_1 @ $0.0044 (+65%)
+  01/12 20:47 SELL_TP     8GhU9seoX3Sk   +275.04  TP_2 @ $0.0048 (+83%)
+  02/12 00:02 SELL_FULL   8GhU9seoX3Sk   +275.04  DEATH: drawdown
+  02/12 01:18 SELL_TP     Fe7bpDYCs74G   +542.95  TP_1 @ $0.0140 (+50%)
+  02/12 02:18 SELL_TP     Fe7bpDYCs74G   +755.38  TP_2 @ $0.0184 (+97%)
+  02/12 10:35 WRITEOFF    8GhU9seoX3Sk   -294.00  WRITE-OFF posisi zombie (bug close_frac=0 pada DEATH 30/11): 109.395 unit (cost 
+  02/12 13:41 SELL_TIME   Fe7bpDYCs74G   +336.61  TIME STOP @ $0.0151
+  04/12 20:32 SELL_TIME   4RLTAZp37cxr   -120.58  TIME STOP @ $0.0001
+
+== cek kontrak counter per-boot (naik-turun dlm boot) ==
+(kontras dgn equity anchor di atas — equity anchor = sumber vonis)

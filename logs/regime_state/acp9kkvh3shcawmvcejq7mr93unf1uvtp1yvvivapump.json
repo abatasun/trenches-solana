@@ -1,0 +1,59 @@
+{
+ "token": "acp9kkvh3shcawmvcejq7mr93unf1uvtp1yvvivapump",
+ "symbol": "Air[SM]",
+ "pool_address": "GNQKNzRctKpUJvHsdCmKVgt2aERzJ28BJv4pYmzx85Jn",
+ "now_ts": 1795879927.122865,
+ "pool_created_ts": 1795847557.0,
+ "mcap_usd": 2715.1301009973,
+ "liquidity_usd": 2566.0047,
+ "migrated": false,
+ "bars_4h": [
+  [
+   1795838400,
+   2.899200757436797e-05,
+   7.073756795485751e-05,
+   2.9201857490900806e-06,
+   2.973162321581414e-06,
+   222006.18650674092
+  ],
+  [
+   1795852800,
+   2.973162321581414e-06,
+   3.099794295785337e-06,
+   2.433664230080357e-06,
+   2.433664230080357e-06,
+   411.65882235004426
+  ],
+  [
+   1795867200,
+   2.433664230080357e-06,
+   2.8535296293495723e-06,
+   2.187147150200272e-06,
+   2.7151301011300254e-06,
+   624.0242122401257
+  ]
+ ],
+ "holders": null,
+ "top10": null,
+ "liq_history": [
+  2656.5713,
+  2601.8287,
+  2373.0816,
+  2348.3389,
+  2398.8336,
+  2375.2545,
+  2566.0047
+ ],
+ "holders_history": [],
+ "strategy_pos": null,
+ "strategy_regime": null,
+ "launchpad": "Pump.fun",
+ "bar_src": "gecko",
+ "shadow_pos": null,
+ "gate_ts": {
+  "k114": 1795867200.0,
+  "lhc": 1795867200.0
+ },
+ "last_closed_pos": null,
+ "last_closed_ts": null
+}

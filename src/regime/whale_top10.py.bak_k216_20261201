@@ -1,0 +1,114 @@
+# -*- coding: utf-8 -*-
+"""whale_top10.py — K212 (30/11): Fase-3 plan operator — deteksi whale top-10
+holder (log-only shadow) sebagai fondasi tiered dynamic SL di masa depan.
+
+REUSE: `gmgn_security` (top10_holder_rate) — nol API baru. Cache SENDIRI TTL 6j
+(BUKAN cache K84 24j): fetch MAKSIMAL sekali per 6j per token; cycle dgn cache
+masih segar = SKIP total (tanpa fetch, tanpa baris — anti spam delta=0 stale,
+pelajaran K209). Umur snapshot (`top10_age_s`) dicatat di SETIAP baris.
+Baseline pembanding = nilai fetch SEBELUMNYA (disimpan walau sudah tua).
+Fetch gagal → top10_new=None (jujur kosong, fail-open, cache tak diubah).
+
+SINYAL (hipotesis, BUKAN keputusan):
+  * whale_exit      : top10 turun >= 5pp antar snapshot → distribusi
+  * accumulation    : top10 naik  >= 5pp antar snapshot → akumulasi
+NOL gate. Rollback: whale_top10_enabled=False + restart (1 flag).
+"""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PATH = ROOT / "logs" / "regime_whale_top10.jsonl"
+
+CACHE_TTL_S = 6 * 3600.0        # umur maks snapshot top10 (lebih segar dr K84 24j)
+DELTA_EXIT_PP = -5.0            # pp: whale exit bila delta <= ini
+DELTA_ACCUM_PP = 5.0            # pp: accumulation bila delta >= ini
+
+_CACHE: dict = {}  # token16 -> {"ts", "top10", "age"}  (age = umur snapshot terlihat)
+
+
+def reset() -> None:
+    """Reset cache (dipakai test)."""
+    _CACHE.clear()
+
+
+def _f(x):
+    try:
+        v = float(x)
+        return v if v == v else None  # tolak NaN
+    except Exception:
+        return None
+
+
+def _write(row: dict) -> None:
+    try:
+        with open(PATH, "a", encoding="utf-8") as f:
+            f.write(json.dumps(row, separators=(",", ":")) + "\n")
+    except Exception:
+        pass
+
+
+def observe_top10(cfg, token16: str, symbol: str, regime: str,
+                  token_full: str | None, chain: str,
+                  open_frac: float = 1.0, mfe_pct=None) -> dict | None:
+    """Snapshot top10 + delta vs fetch sebelumnya. Log-only, fail-open.
+
+    Cache segar (< TTL) → return None tanpa fetch & tanpa baris (skip total).
+    """
+    try:
+        if not getattr(cfg, "whale_top10_enabled", False):
+            return None
+        if not token_full:
+            return None
+        now = time.time()
+        rec = _CACHE.get(str(token16))
+        top10_old = None
+        if rec:
+            top10_old = _f(rec.get("top10"))  # baseline walau sudah tua
+            if (now - float(rec.get("ts") or 0)) < CACHE_TTL_S:
+                return None  # cache segar → skip total (anti stale-spam)
+        top10_new = None
+        fetched = False
+        try:
+            from trenches.gmgn import gmgn_security
+            sec = gmgn_security(token_full, chain=chain)
+            if sec is not None and sec.top10_holder_rate is not None:
+                top10_new = _f(sec.top10_holder_rate)
+                fetched = True
+        except Exception:
+            top10_new = None
+        if fetched and top10_new is not None:
+            # [K214 30/11] simpan juga delta + whale_exit agar modul shadow
+            # lain (adaptive_exit_shadow) bisa baca sinyal whale tanpa
+            # duplikasi state. Key ekstra = additif, aman utk K212.
+            _d = (round((top10_new - top10_old) * 100, 2)
+                  if top10_old is not None else None)
+            _CACHE[str(token16)] = {"ts": now, "top10": top10_new, "age": 0.0,
+                                    "delta": _d,
+                                    "whale_exit": bool(_d is not None
+                                                       and _d <= DELTA_EXIT_PP)}
+        row = {
+            "ts": round(now, 1),
+            "iso": time.strftime("%d/%m %H:%M:%S", time.localtime(now)),
+            "event": "top10",
+            "token16": str(token16),
+            "symbol": str(symbol),
+            "regime": str(regime),
+            "top10_old": (round(top10_old, 4) if top10_old is not None else None),
+            "top10_new": (round(top10_new, 4) if top10_new is not None else None),
+            "top10_delta": (round((top10_new - top10_old) * 100, 2)
+                            if (top10_new is not None and top10_old is not None) else None),
+            "top10_age_s": (0.0 if fetched else None),
+            "open_frac": _f(open_frac),
+            "mfe_pct": _f(mfe_pct),
+        }
+        d = row["top10_delta"]
+        row["whale_exit"] = bool(d is not None and d <= DELTA_EXIT_PP)
+        row["accumulation"] = bool(d is not None and d >= DELTA_ACCUM_PP)
+        _write(row)
+        return row
+    except Exception:
+        return None

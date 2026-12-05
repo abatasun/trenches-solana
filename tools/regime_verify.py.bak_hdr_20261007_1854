@@ -1,0 +1,286 @@
+# -*- coding: utf-8 -*-
+"""[L1 07/10] Verifikator silang bar/exit regime — READ-ONLY.
+
+Untuk setiap baris EXIT di logs/regime_exit_diag.csv:
+  token16 -> alamat penuh (glob logs/regime_state) -> pool (DexScreener)
+  -> OHLCV 5m independen (GeckoTerminal) pada bucket [bar_ts, bar_ts+4h)
+  -> bandingkan bar bot (h/l/c) vs candle luar.
+
+Verdict:
+  MATCH            bar bot ≈ sumber luar (h/l/c dalam ±2%)
+  WICK_UNVERIFIED  high bot > sumber luar (wk phantom -> trail/SL palsu) [BERBAHAYA]
+  BAR_HIGH_MISSED  high bot < sumber luar (bar bot tidak melihat puncak nyata)
+  LOW_UNVERIFIED   low bot < sumber luar (SL bisa terpicu wick palsu)
+  PRICE_MISMATCH   close bot jauh dari close luar (>2%)
+  NO_POOL / NO_CANDLES / ERROR  tidak dapat diverifikasi
+
+Output : logs/regime_verify.csv (append; dedup per token16+bar_ts)
+Sifat  : tidak menyentuh state/journal/diag bot. Tidak mencetak kredensial.
+Pakai  : python tools/regime_verify.py [--last N] [--all]
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import glob
+import json
+import os
+import sys
+import time
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+LOGS = ROOT / "logs"
+DIAG = LOGS / "regime_exit_diag.csv"
+STATE = LOGS / "regime_state"
+OUT = LOGS / "regime_verify.csv"
+WIB = timezone(timedelta(hours=7))
+
+COLS = ["ts_run_wib", "token16", "sym", "bar_ts_wib", "bot_h", "bot_l", "bot_c",
+        "gt_h", "gt_l", "gt_c", "n_candles", "r_high", "r_low", "r_close",
+        "verdict", "chain", "pool", "n_pools", "px_min", "px_max", "spread_pct",
+        "quote", "note"]
+
+UA = {"User-Agent": "regime-verify/1.0 (read-only audit)"}
+TOL = 0.02  # 2%
+
+
+def http_json(url: str, tries: int = 3):
+    last = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=25) as r:
+                return json.loads(r.read().decode("utf-8", "replace"))
+        except Exception as e:
+            last = e
+            time.sleep(1.5 * (i + 1))
+    raise last
+
+
+def full_addr(token16: str):
+    g = glob.glob(os.path.join(str(STATE), token16 + "*.json"))
+    if not g:
+        return None
+    return os.path.basename(g[0]).replace(".json", "")
+
+
+POOLS = []   # [L1+] diisi dex_pool: (chain, pair, px_usd, liq, quote)
+
+
+def dex_pool(tok: str):
+    """-> (chain_id, pair_address, price_usd, likuiditas) pool terbesar.
+
+    Semua pool token ini (quote berbeda: NVDA/USDG/WETH) disimpan di POOLS
+    supaya harga bot bisa diuji ke SELURUH pasar, bukan hanya 1 pool.
+    """
+    global POOLS
+    d = http_json(f"https://api.dexscreener.com/latest/dex/tokens/{tok}")
+    best = None
+    POOLS = []
+    for p in (d.get("pairs") or []):
+        bt = ((p.get("baseToken") or {}).get("address") or "").lower()
+        if bt != tok.lower():
+            continue
+        liq = float(((p.get("liquidity") or {}).get("usd") or 0))
+        try:
+            _px = float(p.get("priceUsd") or 0)
+        except Exception:
+            _px = 0.0
+        POOLS.append((p.get("chainId"), p.get("pairAddress"), _px, liq,
+                      ((p.get("quoteToken") or {}).get("symbol") or "?")))
+        if best is None or liq > best[3]:
+            best = (p.get("chainId"), p.get("pairAddress"), _px, liq)
+    return best
+
+
+def gt_ohlcv(chain: str, pool: str, bar_ts: float, until: float = None):
+    """Candle 5m bucket [bar_ts, bar_ts+4h), dibatasi sampai jam `until`."""
+    now = time.time()
+    url = (f"https://api.geckoterminal.com/api/v2/networks/{chain}/pools/{pool}"
+           f"/ohlcv/minute?aggregate=5&limit=1000&currency=usd")
+    hi = (until + 300) if until else (bar_ts + 4 * 3600)
+    if hi < now - 3 * 86400:
+        url += f"&before_timestamp={int(hi)}"
+    d = http_json(url)
+    try:
+        lst = d["data"]["attributes"]["ohlcv_list"]
+    except Exception:
+        return []
+    out = []
+    for c in lst:  # [ts, o, h, l, c, v]
+        t = float(c[0])
+        if bar_ts <= t < bar_ts + 4 * 3600 and (until is None or t <= until + 300):
+            out.append(c)
+    return sorted(out, key=lambda r: r[0])
+
+
+def verify_row(row: dict, now_price_ok=True):
+    tok16 = (row.get("token16") or "").strip()
+    rec = {c: "" for c in COLS}
+    rec["ts_run_wib"] = datetime.now(WIB).strftime("%Y-%m-%d %H:%M:%S")
+    rec["token16"] = tok16
+    rec["sym"] = row.get("sym", "")
+    try:
+        bar_ts = float(row.get("bar_ts") or 0)
+    except Exception:
+        bar_ts = 0
+    try:
+        ts_ev = float(datetime.strptime((row.get("ts_wib") or "")[:19],
+                                        "%Y-%m-%d %H:%M:%S").replace(tzinfo=WIB).timestamp())
+    except Exception:
+        ts_ev = 0.0
+    if not bar_ts:
+        bar_ts = ts_ev                     # baris K85: tak ada bar, pakai jam exit
+    rec["bar_ts_wib"] = (datetime.fromtimestamp(bar_ts, WIB).strftime("%Y-%m-%d %H:%M")
+                         if bar_ts else "")
+    bh = float(row.get("bar_h") or 0)
+    bl = float(row.get("bar_l") or 0)
+    bc = float(row.get("bar_c") or 0)
+    ev_px = float(row.get("ev_price") or row.get("live_px") or 0)
+    rec["bot_h"], rec["bot_l"], rec["bot_c"] = bh, bl, bc
+    if not (tok16 and bar_ts):
+        rec["verdict"] = "ERROR"
+        rec["note"] = "token16/ts kosong"
+        return rec
+
+    full = full_addr(tok16)
+    if not full:
+        rec["verdict"] = "ERROR"
+        rec["note"] = "alamat penuh tak ditemukan di state/"
+        return rec
+    try:
+        pool = dex_pool(full)
+    except Exception as e:
+        rec["verdict"] = "ERROR"
+        rec["note"] = "dexscreener: " + str(e)[:70]
+        return rec
+    if not pool:
+        rec["verdict"] = "NO_POOL"
+        rec["note"] = "tidak ada pair dgn base=%s" % full[:12]
+        return rec
+    chain, pooladdr, px_usd, liq = pool
+    rec["chain"], rec["pool"] = chain, pooladdr
+    rec["note"] = "liq=$%.0f ds_px=$%.8f" % (liq, px_usd)
+    _pxs = [q[2] for q in POOLS if q[2] > 0]
+    _sp = ((max(_pxs) / min(_pxs) - 1) * 100) if len(_pxs) > 1 else 0.0
+    rec["n_pools"] = len(POOLS)
+    rec["px_min"], rec["px_max"] = (min(_pxs) if _pxs else 0), (max(_pxs) if _pxs else 0)
+    rec["spread_pct"] = round(_sp, 1)
+    rec["quote"] = "+".join(sorted({str(q[4]) for q in POOLS}))
+    if _sp > 10:
+        rec["note"] += " | POOL_SPREAD %.0f%%" % _sp
+    if not bh:
+        # Baris tanpa bar (K85 live / intra-bar): hanya harga fill yg bisa diuji,
+        # dibanding candle 5m terakhir SEBELUM jam exit (bukan sesudahnya).
+        try:
+            cds = gt_ohlcv(chain, pooladdr, bar_ts - 4 * 3600)
+        except Exception as e:
+            rec["verdict"] = "ERROR"
+            rec["note"] += " | gt: " + str(e)[:60]
+            return rec
+        if not cds:
+            rec["verdict"] = "NO_CANDLES"
+            rec["note"] += " | tak ada candle sebelum jam exit"
+            return rec
+        gc = float(cds[-1][4])
+        rec["gt_c"] = gc
+        rp = (ev_px / gc) if gc else 0
+        rec["r_close"] = round(rp, 4)
+        rec["verdict"] = ("PRICE_ONLY_MATCH" if abs(rp - 1) <= 0.05
+                          else "PRICE_ONLY_MISMATCH")
+        rec["note"] += " | bar kosong: fill=$%.8g candle5m=$%.8g" % (ev_px, gc)
+        return rec
+    try:
+        cds = gt_ohlcv(chain, pooladdr, bar_ts, until=(ts_ev or None))
+    except Exception as e:
+        rec["verdict"] = "ERROR"
+        rec["note"] += " | gt: " + str(e)[:60]
+        return rec
+    if not cds:
+        rec["verdict"] = "NO_CANDLES"
+        rec["note"] += " | tak ada candle di bucket"
+        return rec
+    gh = max(float(c[2]) for c in cds)
+    gl = min(float(c[3]) for c in cds)
+    gc = float(cds[-1][4])
+    rec["gt_h"], rec["gt_l"], rec["gt_c"] = gh, gl, gc
+    rec["n_candles"] = len(cds)
+    rh, rl, rc = (bh / gh if gh else 0), (bl / gl if gl else 0), (bc / gc if gc else 0)
+    rec["r_high"], rec["r_low"], rec["r_close"] = round(rh, 4), round(rl, 4), round(rc, 4)
+    if abs(rc - 1.0) > TOL:
+        _pxs = [q[2] for q in POOLS if q[2] > 0]
+        if _pxs and not any(abs(bc / q - 1) <= TOL for q in _pxs):
+            rec["verdict"] = "BOT_OFF_MARKET"      # tak ada pool yg setuju → basis salah
+            rec["note"] += " | bot di luar range SEMUA pool"
+        else:
+            rec["verdict"] = "PRICE_MISMATCH"
+    elif rh > 1 + TOL:
+        rec["verdict"] = "WICK_UNVERIFIED"
+    elif rl < 1 - TOL:
+        rec["verdict"] = "LOW_UNVERIFIED"
+    elif rh < 1 - TOL:
+        rec["verdict"] = "BAR_HIGH_MISSED"
+    else:
+        rec["verdict"] = "MATCH"
+    return rec
+
+
+def load_done():
+    done = set()
+    if OUT.exists():
+        with open(OUT, "r", encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                done.add((r.get("token16", ""), str(r.get("bar_ts_wib", ""))))
+    return done
+
+
+def append(rec):
+    new = not OUT.exists()
+    with open(OUT, "a", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, fieldnames=COLS)
+        if new:
+            w.writeheader()
+        w.writerow({c: rec.get(c, "") for c in COLS})
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--last", type=int, default=10)
+    ap.add_argument("--all", action="store_true")
+    ap.add_argument("--redo", action="store_true", help="abaikan dedup")
+    a = ap.parse_args()
+    if not DIAG.exists():
+        print("diag csv belum ada:", DIAG)
+        return 1
+    with open(DIAG, "r", encoding="utf-8-sig", newline="") as f:
+        rows = [r for r in csv.DictReader(f)
+                if (r.get("kind") or "").upper() == "EXIT"
+                and (r.get("bar_ts") or r.get("ev_price") or r.get("live_px"))]
+    rows = rows if a.all else rows[-a.last:]
+    done = set() if a.redo else load_done()
+    n = 0
+    for r in rows:
+        if r.get("bar_ts"):
+            key = (r.get("token16", ""), datetime.fromtimestamp(float(r["bar_ts"]), WIB)
+                   .strftime("%Y-%m-%d %H:%M"))
+        else:                                   # K85: kunci pakai jam exit
+            key = (r.get("token16", ""), (r.get("ts_wib") or "")[:16])
+        if key in done:
+            print("skip (sudah diverifikasi):", key)
+            continue
+        rec = verify_row(r)
+        append(rec)
+        n += 1
+        print("%-18s %-19s %-16s r_h=%-7s r_c=%-7s %s" % (
+            rec["token16"], rec["bar_ts_wib"], rec["verdict"],
+            rec["r_high"], rec["r_close"], rec["note"][:46]))
+        time.sleep(1.2)  # sopan ke API gratis
+    print("selesai: %d baris diverifikasi -> %s" % (n, OUT))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

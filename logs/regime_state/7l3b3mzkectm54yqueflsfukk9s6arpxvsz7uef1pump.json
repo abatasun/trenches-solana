@@ -1,0 +1,61 @@
+{
+ "token": "7l3b3mzkectm54yqueflsfukk9s6arpxvsz7uef1pump",
+ "symbol": "CHUD[SM]",
+ "pool_address": "D7y9jw7ssFfh8MupUaKxG15rPELSuD7YYieqNoPgdkXB",
+ "now_ts": 1795974979.847911,
+ "pool_created_ts": 1795951006.0,
+ "mcap_usd": 14412.9471919195,
+ "liquidity_usd": 11780.1179,
+ "migrated": false,
+ "bars_4h": [
+  [
+   1795939200,
+   0.00012103506493366971,
+   0.0002570270820451169,
+   7.819358142732171e-05,
+   9.937822092377872e-05,
+   224924.27999001744
+  ],
+  [
+   1795953600,
+   9.937822092377872e-05,
+   0.0001114301193135832,
+   1.1755029479621305e-05,
+   1.231088974527612e-05,
+   126098.8522782607
+  ],
+  [
+   1795968000,
+   1.231088974527612e-05,
+   1.998023837868115e-05,
+   9.815180052780724e-06,
+   1.5059134074695285e-05,
+   6569.543833154698
+  ]
+ ],
+ "holders": 719,
+ "top10": null,
+ "liq_history": [
+  22903.8965,
+  11616.0784,
+  8304.632,
+  11780.1179
+ ],
+ "holders_history": [
+  719,
+  719,
+  719,
+  719
+ ],
+ "strategy_pos": null,
+ "strategy_regime": null,
+ "launchpad": "Pump.fun",
+ "bar_src": "gecko_retry",
+ "shadow_pos": null,
+ "gate_ts": {
+  "k114": 1795968000.0,
+  "lhc": 1795968000.0
+ },
+ "last_closed_pos": null,
+ "last_closed_ts": null
+}

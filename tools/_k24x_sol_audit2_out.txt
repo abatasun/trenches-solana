@@ -1,0 +1,15 @@
+== equity anchor live_paper K211b (logs/k1_console.log di repo playbook) ==
+  'live_paper start' count: 82
+
+== G1 split TRAIN (27/11-01/12) ==
+  semua : n=132 net=$+22.98 PF=1.04 WR=40%
+  kept  : n=84 net=$+167.50 PF=1.43 WR=48%
+  blocked (retr<55): n=48 Σ=$-144.52  (positif = gate MEMBURUKKAN)
+
+== G1 split OOS (02/12-05/12) ==
+  semua : n=44 net=$-408.18 PF=0.42 WR=39%
+  kept  : n=44 net=$-408.18 PF=0.42 WR=39%
+  blocked (retr<55): n=0 Σ=$+0.00  (positif = gate MEMBURUKKAN)
+
+== K227 whale shadow jsonl ==
+  regime_seller_exhaustion_gt.jsonl: 25 baris (21 dgn field whale)

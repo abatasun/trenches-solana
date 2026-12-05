@@ -1,0 +1,94 @@
+{
+ "block": 84598851,
+ "eth_usd_from_ds": "2486.51",
+ "rpc_hops": 5,
+ "contracts": {
+  "v4StateView": "0xf3334192d15450cdd385c8b70e03f9a6bd9e673b",
+  "v4PoolManager": "0x8366a39cc670b4001a1121b8f6a443a643e40951",
+  "wrapped": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+  "usdg": "0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+ },
+ "obs": [
+  {
+   "token": "0xdc453b1405cfe25e2afba8e7f4272b0a00437777",
+   "pool": "0x16684607c92e1a59302763400cc1641c8f9dbe7e",
+   "kind": "v3",
+   "err": "eth_call: HTTPError"
+  },
+  {
+   "token": "0xd421141b9d6afa274572a747e9a3fdd24ba8c400",
+   "pool": "0x88401f04a9af8326ccd642d64192442875d8378f7f5b324ac2449c481831ff9b",
+   "kind": "v4",
+   "sqrtPriceX96": "111255429668337659788530972575411",
+   "tick": 144952,
+   "lpFee": 0,
+   "px01_raw": "1971892.626959938002779291032",
+   "ds_pair": "0x88401f04a9af8326ccd642d64192442875d8378f7f5b324ac2449c481831ff9b",
+   "ds_px": "0.001269",
+   "ds_liq_usd": 104044.29,
+   "ds_dex": "uniswap",
+   "ds_base": "0xd421141B9d6AfA274572a747E9a3fdd24BA8c400",
+   "ds_quote": "0x0000000000000000000000000000000000000000"
+  },
+  {
+   "token": "0x7eebda046d451bc7a7d12491eff72a861aa8136e",
+   "pool": "0xd8a01cde92d5072bf981614b2592e01640b8c962",
+   "kind": "v3",
+   "sqrtPriceX96": "77509769765189093204852525886341",
+   "tick": 137723,
+   "lpFee": null,
+   "px01_raw": "957092.0884051168237061948477",
+   "ds_pair": "0xd8a01cDE92D5072bF981614B2592E01640B8C962",
+   "ds_px": "0.002656",
+   "ds_liq_usd": 160989.75,
+   "ds_dex": "uniswap",
+   "ds_base": "0x7EeBdA046d451bC7a7D12491eff72a861AA8136e",
+   "ds_quote": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73"
+  },
+  {
+   "token": "0x96003d7d4f6b8d7466ce423fcecc916f7f901c90",
+   "pool": "0xf8195d1f494bef04945bb382411240ef8cfd9dc6ac23696208666d2ffea28e52",
+   "kind": "v4",
+   "sqrtPriceX96": "325799489126143500405328159033116",
+   "tick": 166442,
+   "lpFee": 0,
+   "px01_raw": "16909923.01693471836214773143",
+   "ds_pair": "0xf8195d1f494bef04945bb382411240ef8cfd9dc6ac23696208666d2ffea28e52",
+   "ds_px": "0.0001470",
+   "ds_liq_usd": 35419.17,
+   "ds_dex": "uniswap",
+   "ds_base": "0x96003D7d4F6B8D7466cE423fceCc916F7f901c90",
+   "ds_quote": "0x0000000000000000000000000000000000000000"
+  },
+  {
+   "token": "0x89b76dcdda801f2e456765742c64950eb2a0c93c",
+   "pool": "0x8f6f9a474cbaa1b6b7cab7efa61073f08cc0dc9768214f65fa66a158208fd115",
+   "kind": "v4",
+   "sqrtPriceX96": "176689258859546771321328750377025",
+   "tick": 154204,
+   "lpFee": 0,
+   "px01_raw": "4973488.643706485160745306447",
+   "ds_pair": "0x8f6f9a474cbaa1b6b7cab7efa61073f08cc0dc9768214f65fa66a158208fd115",
+   "ds_px": "0.0005002",
+   "ds_liq_usd": 65317.75,
+   "ds_dex": "uniswap",
+   "ds_base": "0x89B76DCDDa801f2e456765742C64950eB2A0c93C",
+   "ds_quote": "0x0000000000000000000000000000000000000000"
+  },
+  {
+   "token": "0x806ba27b5e1c4c2e989a3757a8def9fe1145ed10",
+   "pool": "0x02556e847b2733a9105960f29df95d6d28a3b5cb786583ee89d8da2bce6a50ee",
+   "kind": "v4",
+   "sqrtPriceX96": "64067388598491643157560004692461",
+   "tick": 133913,
+   "lpFee": 0,
+   "px01_raw": "653905.3300172909145259776205",
+   "ds_pair": "0x02556e847b2733a9105960f29df95d6d28a3b5cb786583ee89d8da2bce6a50ee",
+   "ds_px": "0.003803",
+   "ds_liq_usd": 180115.78,
+   "ds_dex": "uniswap",
+   "ds_base": "0x806BA27B5e1c4C2E989a3757a8deF9FE1145Ed10",
+   "ds_quote": "0x0000000000000000000000000000000000000000"
+  }
+ ]
+}

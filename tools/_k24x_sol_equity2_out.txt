@@ -1,0 +1,2 @@
+pools=114  pools dgn strategy_pos=0
+keys: ['bar_src', 'bars_4h', 'gate_ts', 'holders', 'holders_history', 'last_closed_pos', 'last_closed_ts', 'launchpad', 'liq_history', 'liquidity_usd', 'mcap_usd', 'migrated', 'now_ts', 'pool_address', 'pool_created_ts', 'shadow_pos', 'strategy_pos', 'strategy_regime', 'symbol', 'token', 'top10']
