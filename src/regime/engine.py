@@ -1219,6 +1219,29 @@ def _apply_b_quality_gate(ev: Event, mcap_usd: float | None,
         return Event(kind="NOTE", price=ev.price, regime=ev.regime,
                      msg=f"SKIP entry: B quality — vol_ratio {vol_ratio:.2f} < 1.0 "
                          f"(8/8 loss, kasus 0x714442 -38.7% x2)")
+    # [K239 06/12] mayor (mcap >= $50jt) = pasar efisien, MFE median +2,3% <
+    # breakeven trail-8% (9,8%) -> 8/8 exit rugi matematis. Blok entry; posisi
+    # lama exit-only. Fail-open bila mcap None (data belum ada — biar K132/K23
+    # yang memutuskan). Rollback: cfg.b_mayor_entry_disabled=False + restart.
+    return ev
+
+
+def _apply_b_mayor_gate(ev: Event, mcap_usd: float | None,
+                        enabled: bool = True,
+                        max_mcap_usd: float = 50_000_000.0) -> Event:
+    """K239 — blok BUY B_MOMENTUM di mayor (mcap >= max_mcap_usd).
+    Pure, testable — dipanggil di loop utama tepat setelah _apply_b_quality_gate.
+    Bukti bedah 06/12: mayor n=22 WR 45%, MFE median +2,3% vs breakeven trail
+    tier-8% 9,8% -> rugi struktural; dosis-respon vol_ratio datar."""
+    if not enabled or ev.kind != "BUY" or ev.regime != "B_MOMENTUM":
+        return ev
+    if mcap_usd is None:
+        return ev  # fail-open: tanpa data mcap, gate lain yang memutuskan
+    if mcap_usd >= max_mcap_usd:
+        return Event(kind="NOTE", price=ev.price, regime=ev.regime,
+                     msg=f"SKIP entry: B mayor — mcap ${mcap_usd/1e6:.0f}M >= "
+                         f"${max_mcap_usd/1e6:.0f}M (K239: MFE med +2,3% < "
+                         f"breakeven trail8 9,8%, 8/8 rugi matematis)")
     return ev
 
 
@@ -3429,6 +3452,14 @@ def run_forever(cfg: RegimeConfig | None = None) -> int:
                 print(f"[{time.strftime('%H:%M')}] discovery persist gagal: {_e}")
             print(f"[{time.strftime('%H:%M')}] 🔍 [DISCOVERY] token baru {np['symbol']} "
                   f"(umur {np['age_h']}j) masuk radar → Regime A kandidat")
+            # [K242 07/12] SHADOW FRESHPUMP — log-only, nol gate: catat kandidat
+            # profil fresh-pump+retrace utk prereg K242 (fail-open, pacing 10 mnt).
+            try:
+                if getattr(cfg, "shadow_freshpump_enabled", False):
+                    from .shadow_freshpump import observe_candidate as _sfp
+                    _sfp(np["token"], np["symbol"], np.get("age_h"), np.get("pool"))
+            except Exception:
+                pass
         # K46-speed: TIERED SCAN — FAST lane (posisi terbuka + kandidat baru <24j) tiap
         # cycle; SLOW lane (token lama tanpa posisi) 1x per 4 cycle (~1 jam). Bars 4h
         # tidak berubah lebih cepat dari itu — scan per 15 mnt = 9 call buang-buangan.
@@ -4200,6 +4231,18 @@ def run_forever(cfg: RegimeConfig | None = None) -> int:
                             vol_none_gate=bool(getattr(cfg, "b_vol_none_gate", False)))
                         if gated_bq.kind == "NOTE":
                             ev = gated_bq
+                        else:
+                            # [K239 06/12] gate mayor B — mcap >= $50jt diblok
+                            # (MFE med +2,3% < breakeven trail8 9,8%, 8/8 rugi).
+                            # Posisi lama exit-only. Rollback: cfg flag False+restart.
+                            gated_bm = _apply_b_mayor_gate(
+                                ev, st.mcap_usd,
+                                enabled=bool(getattr(cfg, "b_mayor_entry_disabled", False)),
+                                max_mcap_usd=float(getattr(cfg, "b_mayor_mcap_max_usd",
+                                                           50_000_000.0)))
+                            if gated_bm.kind == "NOTE":
+                                ev = gated_bm
+                        if ev.kind == "NOTE":
                             is_skip_note = True
                             _last_note[token] = ev.msg
                             if strat.pos is not None:
@@ -4211,6 +4254,7 @@ def run_forever(cfg: RegimeConfig | None = None) -> int:
                             # [K148-fix 06/11] token16 tidak ada di scope loop scan
                             # (NameError ditelan except → file bvr 0 baris sejak
                             # 04/11); pakai token[:16] eksplisit.
+                            # [K239 06/12] blok K239 (mayor) juga tercatat di sini.
                             try:
                                 from .shadow_bvr_blocked import observe_blocked as _svb
                                 # [K149 07/11] full_addr dipass → snapshot buy/sell

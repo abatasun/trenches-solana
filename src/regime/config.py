@@ -46,6 +46,16 @@ class RegimeConfig:
                                         # entry B nyala kembali; catatan risiko warisan:
                                         # RKST -100% x3 (K71b), K23 gate vol<1.0 tetap
                                         # jalan; sizing/TP ikut tier K104
+    # [K239 06/12, keputusan operator] entry B_MOMENTUM di MAYOR di-blok.
+    # Bukti bedah jurnal 06/12: mayor (>= $10jt) n=22 WR 45% Σ -12%; tier trail 8%
+    # (K131) butuh MFE >= 9,8% utk breakeven, realita MFE median mayor +2,3% —
+    # 8/8 exit trail-8% di bawah breakeven (RUGI MATEMATIS, bukan sial). Dosis-respon
+    # vol_ratio DATAR (vr>=4x malah negatif) = tak ada filter yg bisa menyelamatkan.
+    # Edge B terbukti di mikro: mcap<200k WR 71% Σ+133%; pasca-fix mikro +$92.
+    # Posisi mayor lama tetap exit-only. Rollback: b_mayor_entry_disabled=False
+    # + restart (1 flag, pola K128/K129).
+    b_mayor_entry_disabled: bool = True
+    b_mayor_mcap_max_usd: float = 50_000_000.0  # mayor = >= $50jt (sama dgn major_mcap_const classifier)
     # [K128 01/11, keputusan operator] entry A_EARLY DIMATIKAN. Bukti: all-time PF
     # 0,03 (n=4 SELL Σ -$541, worst -$301); POST-gate 6 BUY / 4 SELL -$541 — hanya
     # n kecil tapi arah konsisten & lane A biaya riset besar (tranching 3 tranche).
@@ -79,6 +89,13 @@ class RegimeConfig:
     # Nol efek ke keputusan; analisis: tools/shadow_vr_report.py (n>=20 close).
     # Rollback: shadow_vr_entry_enabled=False + restart.
     shadow_vr_entry_enabled: bool = True
+    # [K242 07/12] SHADOW FRESHPUMP-RETRACE — log-only (NOL gate): profil
+    # "pump>=300%/24j + retrace h6<0 + umur 6-72j + liq>=50k" dicatat ke
+    # logs/regime_shadow_freshpump.jsonl utk menguji hipotesis profil entry-able
+    # (bedah 139 token radar: 85% noise, 1/139 entry-able). Lihat
+    # docs/preregister_k242_freshpump_retrace_0712.md — kriteria vonis TERKUNCI.
+    # Rollback: shadow_freshpump_enabled=False + restart (1 flag).
+    shadow_freshpump_enabled: bool = True
     # [K217 01/12] SHADOW BE-VOL — cross-check volume Birdeye vs bar engine
     # saat BUY (semua regime). LOG-ONLY (NOL gate): append
     # logs/regime_shadow_be_vol.jsonl. Latar: vr dihitung dari bar rantai
