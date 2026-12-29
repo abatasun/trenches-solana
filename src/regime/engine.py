@@ -1245,6 +1245,35 @@ def _apply_b_mayor_gate(ev: Event, mcap_usd: float | None,
     return ev
 
 
+# ── K255a (29/12, keputusan operator) — gate D-mayor ────────────────────────
+# Bukti bedah jurnal Desember: D-lane mcap entry >= $100jt n=6 Σ -$885 —
+# 100% dari rugi D-lane Des ($-945). Dua mine: ZBeU8aub -$474,71 (-94,9%,
+# mcap terbaca $895jt, liq/mcap 0,21, holders_delta -1) & 14HmzsV2 -$417,81
+# (-83,6% → token mati ke mcap $2.931 = FDV palsu). Keduanya lolos SEMUA gate
+# lain (gate OK dev 0,17-0,67%, vol ~1) — satu-satunya pembeda = mcap absurd.
+# Split-waktu: 27/11-20/12 mcap>=100jt n=4 Σ +$7 (JUP) vs 21-29/12 n=2 Σ -$893.
+# Gate ini mirror K239 (lane B mayor): blok entry, posisi lama exit-only,
+# fail-open bila mcap None. Rollback: cfg.d_mayor_entry_disabled=False + restart.
+def _apply_d_mayor_gate(ev: Event, mcap_usd: float | None,
+                        enabled: bool = True,
+                        max_mcap_usd: float = 100_000_000.0) -> Event:
+    """K255a — blok BUY D_MIGRATED di mcap >= max_mcap_usd ($100jt default).
+    Pure, testable — dipanggil di loop utama tepat setelah _apply_d_entry_cap_gate.
+    Bukti Desember: D mcap>=100jt n=6 Σ -$885 (2 mine rugFDV -83/-95%); D
+    mcap<100jt n=115 Σ -$60 (churn breakeven). Pola K239 lane B mayor."""
+    if not enabled or ev.kind != "BUY" or ev.regime != "D_MIGRATED":
+        return ev
+    if mcap_usd is None:
+        return ev  # fail-open: tanpa data mcap, gate lain yang memutuskan
+    if mcap_usd >= max_mcap_usd:
+        return Event(kind="NOTE", price=ev.price, regime=ev.regime,
+                     msg=f"SKIP entry: D mayor — mcap ${mcap_usd/1e6:.0f}M >= "
+                         f"${max_mcap_usd/1e6:.0f}M (K255a: Des mcap>=100jt n=6 "
+                         f"Σ-$885 = 100% rugi D; ZBeU8aub -94,9% & 14HmzsV2 "
+                         f"-83,6% rugFDV, D<100jt n=115 Σ-$60 breakeven)")
+    return ev
+
+
 # ── K91 fix (28/09) — D_MIGRATED quality gate ─────────────────────────────
 # Analisis faktor 66 close D_MIGRATED (01-18/09, paper):
 #  (a) vol_ratio terbawah 1/3: WR 27%, avg -8,37% → terbawah-tertil monoton
@@ -4521,6 +4550,23 @@ def run_forever(cfg: RegimeConfig | None = None) -> int:
                         gated_dcap = _apply_d_entry_cap_gate(ev, token[:16])
                         if gated_dcap.kind == "NOTE":
                             ev = gated_dcap
+                            is_skip_note = True
+                            _last_note[token] = ev.msg
+                            if strat.pos is not None:
+                                strat.pos = None
+                    # [K255a 29/12] gate D-mayor — mcap >= $100jt diblok
+                    # (Des: D mcap>=100jt n=6 Σ-$885 = 100% rugi D-lane; 2 mine
+                    # rugFDV -83/-95%. D<100jt n=115 Σ-$60 breakeven). Mirror
+                    # K239 lane B. Posisi lama exit-only. Rollback: cfg flag
+                    # d_mayor_entry_disabled=False + restart.
+                    if ev.kind == "BUY" and ev.regime == "D_MIGRATED":
+                        gated_dm = _apply_d_mayor_gate(
+                            ev, st.mcap_usd,
+                            enabled=bool(getattr(cfg, "d_mayor_entry_disabled", False)),
+                            max_mcap_usd=float(getattr(cfg, "d_mayor_mcap_max_usd",
+                                                       100_000_000.0)))
+                        if gated_dm.kind == "NOTE":
+                            ev = gated_dm
                             is_skip_note = True
                             _last_note[token] = ev.msg
                             if strat.pos is not None:

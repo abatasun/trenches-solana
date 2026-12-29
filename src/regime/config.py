@@ -56,6 +56,18 @@ class RegimeConfig:
     # + restart (1 flag, pola K128/K129).
     b_mayor_entry_disabled: bool = True
     b_mayor_mcap_max_usd: float = 50_000_000.0  # mayor = >= $50jt (sama dgn major_mcap_const classifier)
+    # [K255a 29/12, keputusan operator] entry D_MIGRATED di MCAP MAYOR di-blok.
+    # Bukti bedah jurnal Desember: D mcap entry >= $100jt n=6 Σ -$885 = 100%
+    # rugi D-lane Des (D<100jt n=115 Σ -$60 breakeven). Dua mine rugFDV:
+    # ZBeU8aub -$474,71 (-94,9% 7j; mcap terbaca $895jt, liq/mcap 0,21,
+    # holders_delta -1) & 14HmzsV2 -$417,81 (-83,6% SL intra-bar; token mati
+    # ke mcap $2.931 = FDV palsu). Keduanya lolos semua gate lain (gate OK,
+    # vol ~1) — pembeda satu-satunya = mcap absurd. Split-waktu 27/11-20/12:
+    # mcap>=100jt n=4 Σ +$7 (JUP) vs 21-29/12 n=2 Σ -$893 → gate murni
+    # anti-rugFDV, bukan anti-momentum. Mirror K239 lane B. Posisi lama
+    # exit-only. Rollback: d_mayor_entry_disabled=False + restart (1 flag).
+    d_mayor_entry_disabled: bool = True
+    d_mayor_mcap_max_usd: float = 100_000_000.0
     # [K128 01/11, keputusan operator] entry A_EARLY DIMATIKAN. Bukti: all-time PF
     # 0,03 (n=4 SELL Σ -$541, worst -$301); POST-gate 6 BUY / 4 SELL -$541 — hanya
     # n kecil tapi arah konsisten & lane A biaya riset besar (tranching 3 tranche).
