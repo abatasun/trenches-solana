@@ -15,7 +15,7 @@ import urllib.request
 sys.path.insert(0, r"D:/bots/trenches-playbook-bot/src")
 from follower import logwatcher as lw
 
-WALLET = "0xcce921455f07b3c655d75b2db4a5a681ecbab1b2"
+WALLET = "0x000000000000000000000000000000000000dEaD"
 PM_V4 = "0x5fc5360d0400a0fd4f2af552add042d716f1d168"  # Uniswap V4 PositionManager RH
 TRANSFER = lw.TOPIC_TRANSFER
 USDG = "0x6627bb221e6d"  # prefix USDG (full dari log sebelumnya jika ada)
